@@ -1,0 +1,6 @@
+# The image builds from public dependencies and these two local source files.
+*
+!Dockerfile
+!wt.py
+!skill/
+!skill/SKILL.md

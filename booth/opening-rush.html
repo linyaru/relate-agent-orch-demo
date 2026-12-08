@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Opening Rush</title>
+<style>
+/* Two matching timelines share one clock; each row follows a single agent. */
+:root {
+  color-scheme: dark;
+  --bg: #0f1420; --panel: #171e2e; --line: #3c4964;
+  --ink: #eef2fb; --muted: #b6c3dc; --accent: #ffd84d; --notice: #ffb0b0;
+  --body: system-ui, sans-serif; --display: system-ui, sans-serif;
+  --code: ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.125rem/1.45 var(--body); }
+main {
+  width: min(100%, 88rem); margin-inline: auto; display: grid; gap: .75rem;
+  padding-block: max(1.25rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, p, dl, dd, ol { margin: 0; }
+h1, h2 { font-family: var(--display); text-wrap: balance; }
+h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.06; }
+h2 { font-size: clamp(1.25rem, 2.4vw, 2rem); line-height: 1.12; }
+header { display: grid; gap: .35rem; }
+header p:not(.eyebrow) { max-width: 66ch; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .8rem; font-weight: 700; letter-spacing: .1em; }
+.controls, .buttons { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.controls { justify-content: space-between; }
+button {
+  min-height: 48px; min-width: 48px; border: 1px solid var(--line);
+  border-radius: .4rem; padding: .5rem .9rem; background: var(--panel);
+  color: var(--ink); font: 650 1rem var(--body); cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+button:disabled { opacity: .55; cursor: default; }
+#play { background: var(--accent); color: var(--bg); border-color: var(--accent); min-width: 9.5rem; }
+.clock, .stats dd { font-variant-numeric: tabular-nums; }
+.clock, footer, .lane .description, .stats dt, .row-label, .axis, .legend { color: var(--muted); }
+.replay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.lane { display: grid; gap: .75rem; align-content: start; min-width: 0; padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; }
+@supports (grid-template-rows: subgrid) { .lane { grid-row: span 5; grid-template-rows: subgrid; } }
+.description, .latest { max-width: 62ch; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; border-block: 1px solid var(--line); padding-block: .55rem; }
+.stats dt { font-size: .875rem; }
+.stats dd { font-size: 1.6rem; font-weight: 720; line-height: 1.15; }
+.stats .met { color: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.15rem; list-style: none; margin: 0; padding: 0; font-size: .875rem; }
+.legend li { display: inline-flex; align-items: center; gap: .35rem; }
+.legend b { font-size: 1.125rem; line-height: 1.1; }
+.hold-key { inline-size: 1.4rem; block-size: 7px; border-radius: 4px; background: var(--muted); }
+.playhead-key { block-size: 1rem; border-inline-start: 2px solid var(--accent); }
+.task-chip { display: inline-block; padding: .14rem .3rem; border-radius: .25rem; background: var(--ink); color: var(--bg); font: 700 .875rem/1 var(--code); }
+.timeline { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .7rem; padding-inline-end: .85rem; }
+.axis { grid-area: 1 / 2; position: relative; block-size: 1.65rem; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.axis span { position: absolute; inset-inline-start: var(--x); transform: translateX(-50%); white-space: nowrap; }
+.axis span:first-child { transform: none; }
+.row-labels { grid-area: 2 / 1; display: grid; grid-template-rows: repeat(4, 2.8rem); }
+.row-label { display: flex; align-items: center; padding-bottom: .45rem; white-space: nowrap; font-size: .9rem; }
+.plot { grid-area: 2 / 2; position: relative; isolation: isolate; }
+.gridline, .playhead { position: absolute; inset-block: 0; inset-inline-start: var(--x); pointer-events: none; }
+.gridline { border-inline-start: 1px solid var(--line); opacity: .7; }
+.playhead { z-index: 1; border-inline-start: 2px solid var(--accent); }
+.track { position: relative; block-size: 2.8rem; }
+.track::before { content: ''; position: absolute; inset: 42% 0 auto; border-block-start: 1px solid var(--line); }
+.hold { position: absolute; inset-block-start: 42%; inset-inline-start: var(--x); inline-size: var(--span); transform: translateY(-50%); block-size: 7px; border-radius: 4px; background: var(--muted); opacity: .78; }
+.marker { position: absolute; z-index: 2; inset-block-start: 42%; inset-inline-start: var(--x); transform: translate(-50%, -50%); min-block-size: 1.65rem; min-inline-size: 1.65rem; padding: 0 .16rem; border-color: transparent; display: flex; align-items: center; gap: .18rem; }
+.marker.done { inset-block-start: calc(42% + 1rem); min-block-size: 1.2rem; line-height: 1; }
+.marker.bounce { font-size: 1.25rem; line-height: 1; }
+.marker.bounce span[aria-hidden] { color: var(--notice); }
+.marker .key { font: 700 .8rem/1 var(--code); }
+.marker.done, .marker.bounce { justify-content: center; }
+.marker:hover, .marker:focus-visible { z-index: 3; }
+.marker[aria-pressed="true"] { border-color: var(--accent); }
+[hidden] { display: none !important; }
+.latest { font-size: 1rem; }
+.latest.bounce { color: var(--notice); }
+.takeaway { border-top: 1px solid var(--line); padding-top: .65rem; }
+footer, .event-log { font-size: .875rem; }
+.event-log summary { width: fit-content; cursor: pointer; }
+.table-wrap { overflow-x: auto; margin-block-start: .5rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+caption { text-align: left; padding-block-end: .4rem; color: var(--muted); }
+th, td { border-block-end: 1px solid var(--line); padding: .3rem .6rem .3rem 0; }
+th:first-child, td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (forced-colors: active) {
+  .hold, .hold-key { background: CanvasText; forced-color-adjust: none; }
+  .playhead, .playhead-key { border-color: Highlight; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+@media (max-width: 46rem) { .replay { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Relate <span aria-hidden="true">/</span> Recorded demo</p>
+    <h1>The opening rush</h1>
+    <p>Watch four coding agents claim work from the same 25-task backlog, using a shared file or Relate.</p>
+  </header>
+
+  <div class="controls" aria-label="Replay controls">
+    <div class="buttons">
+      <button type="button" id="play">Start replay</button>
+      <button type="button" id="next">Next event</button>
+      <button type="button" id="reset" disabled>Reset</button>
+    </div>
+    <span class="clock" id="clock">0.00 s recorded</span>
+  </div>
+  <noscript><p>Turn on JavaScript in your browser to run the local replay.</p></noscript>
+  <p class="sr-only" id="status" role="status"></p>
+
+  <ul class="legend" aria-label="Timeline legend">
+    <li><span class="task-chip" aria-hidden="true">S1</span> Claimed a task</li>
+    <li><b aria-hidden="true">×</b> Task already taken</li>
+    <li><b aria-hidden="true">✓</b> Finished a task</li>
+    <li><span class="hold-key" aria-hidden="true"></span> Held a task</li>
+    <li><span class="playhead-key" aria-hidden="true"></span> Replay time</li>
+  </ul>
+
+  <div class="replay">
+    <section class="lane" id="todo" aria-labelledby="todo-title">
+      <h2 id="todo-title">Shared <code>TODO.md</code></h2>
+      <p class="description">Each agent reads the file, then tries to mark a task as taken.</p>
+      <dl class="stats">
+        <div><dt>Claim attempts to retry</dt><dd data-retries>0</dd></div>
+        <div><dt>First time all 4 have work</dt><dd data-ready>—</dd></div>
+      </dl>
+      <div class="timeline" data-timeline role="group" aria-label="Agent timeline"></div>
+      <p class="latest" data-latest>Start the replay to see what happens when agents try to take task S1.</p>
+    </section>
+    <section class="lane" id="relate" aria-labelledby="relate-title">
+      <h2 id="relate-title">Relate work tracker</h2>
+      <p class="description">Relate finds and reserves the next available task in one operation.</p>
+      <dl class="stats">
+        <div><dt>Claim attempts to retry</dt><dd data-retries>0</dd></div>
+        <div><dt>First time all 4 have work</dt><dd data-ready>—</dd></div>
+      </dl>
+      <div class="timeline" data-timeline role="group" aria-label="Agent timeline"></div>
+      <p class="latest" data-latest>Start the replay to see which tasks the tracker hands out.</p>
+    </section>
+  </div>
+
+  <p class="takeaway"><strong>Same outcome, different effort.</strong> Both full runs finished all 25 planned tasks, passed their tests, and had no double claims.</p>
+  <footer>One recorded run per side, shown at half speed. Both timelines measure time from their run’s first tool call. Select a marker to see its time and task. This is a replay of the opening, not a speed benchmark.</footer>
+  <details class="event-log">
+    <summary>Event log</summary>
+    <div class="table-wrap">
+      <table>
+        <caption>Recorded events up to the playhead</caption>
+        <thead><tr><th scope="col">Time</th><th scope="col">Run</th><th scope="col">Event</th></tr></thead>
+        <tbody id="event-rows"><tr id="event-empty"><td colspan="3">No events yet.</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+</main>
+<script>
+'use strict';
+// Projection of rush-replay/rush-data.js (todo1 and relate2retry). Only
+// relative time, event kind, demo agent number and task key ship in this file.
+const runs = {
+  todo: [
+    [1476, 'claim', 4, 'S1'], [1666, 'bounce', 3, 'S1'],
+    [2681, 'bounce', 2, 'S1'], [2862, 'bounce', 1, 'S1'],
+    [4338, 'claim', 3, 'P1'], [6174, 'done', 4, 'S1'],
+    [7547, 'claim', 1, 'S5'], [7602, 'bounce', 2, 'S5'],
+    [9036, 'claim', 4, 'S2'], [9376, 'claim', 2, 'R1']
+  ],
+  relate: [
+    [853, 'claim', 2, 'S1'], [1174, 'claim', 1, 'P1'],
+    [1341, 'claim', 3, 'R1'], [1344, 'claim', 4, 'S5'],
+    [5715, 'done', 2, 'S1'], [5715, 'claim', 2, 'S2'],
+    [7098, 'done', 4, 'S5'], [7098, 'claim', 4, 'S4']
+  ]
+};
+const stops = [...new Set(Object.values(runs).flat().map(([ms]) => ms))].sort((a, b) => a - b);
+const end = stops.at(-1), speed = 0.5, idleMs = 90_000;
+const play = document.querySelector('#play'), next = document.querySelector('#next');
+const reset = document.querySelector('#reset'), clock = document.querySelector('#clock');
+const status = document.querySelector('#status');
+const seconds = (ms, digits = 2) => `${(ms / 1000).toFixed(digits)} s`;
+const position = ms => `${100 * ms / end}%`;
+const tickTimes = [0, 2000, 4000, 6000, 8000];
+let time = 0, origin = null, frame = null, idle = null, inspected = null;
+
+function action(event) {
+  const [, kind, agent, task] = event;
+  if (kind === 'bounce') return `Agent ${agent} tried ${task}. It was already taken.`;
+  if (kind === 'done') return `Agent ${agent} finished ${task}.`;
+  return `Agent ${agent} claimed ${task}.`;
+}
+
+function makeTimeline(host, lane) {
+  // Both lanes use the same millisecond-to-position mapping from the first tool call.
+  host.innerHTML = `<div class="axis" aria-hidden="true">${tickTimes.map(ms =>
+    `<span style="--x:${position(ms)}">${ms / 1000} s</span>`).join('')}</div>
+    <div class="row-labels" aria-hidden="true">${[1, 2, 3, 4].map(agent =>
+    `<div class="row-label">Agent ${agent}</div>`).join('')}</div>
+    <div class="plot">
+      ${[...tickTimes, end].map(ms => `<i class="gridline" style="--x:${position(ms)}" aria-hidden="true"></i>`).join('')}
+      <div class="track"></div><div class="track"></div><div class="track"></div><div class="track"></div>
+      <i class="playhead" aria-hidden="true"></i>
+    </div>`;
+  const tracks = host.querySelectorAll('.track'), active = new Map(), holds = [], markers = [];
+  for (const event of lane.events) {
+    const [ms, kind, agent, task] = event;
+    const track = tracks[agent - 1];
+    if (kind !== 'bounce' && active.has(agent)) {
+      active.get(agent).until = ms;
+      active.delete(agent);
+    }
+    if (kind === 'claim') {
+      const bar = document.createElement('span');
+      bar.className = 'hold';
+      bar.hidden = true;
+      bar.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--x', position(ms));
+      track.append(bar);
+      const hold = { bar, from: ms, until: end };
+      holds.push(hold);
+      active.set(agent, hold);
+    }
+    const mark = document.createElement('button');
+    mark.type = 'button';
+    mark.className = `marker ${kind}`;
+    mark.hidden = true;
+    mark.style.setProperty('--x', position(ms));
+    mark.title = `${seconds(ms, 3)}: ${action(event)}`;
+    mark.setAttribute('aria-label', mark.title);
+    mark.setAttribute('aria-pressed', 'false');
+    if (kind === 'claim') mark.innerHTML = `<span aria-hidden="true" class="task-chip">${task}</span>`;
+    if (kind === 'bounce') mark.innerHTML = `<span aria-hidden="true">×</span><span class="key" aria-hidden="true">${task}</span>`;
+    if (kind === 'done') mark.textContent = '✓';
+    mark.addEventListener('click', () => inspect(lane, event));
+    track.append(mark);
+    markers.push({ mark, event });
+  }
+  return { holds, markers, playhead: host.querySelector('.playhead') };
+}
+
+const lanes = Object.entries(runs).map(([id, events]) => {
+  const section = document.getElementById(id), latest = section.querySelector('[data-latest]');
+  const lane = { events, latest, start: latest.textContent, label: id === 'todo' ? 'Shared file' : 'Relate',
+    retries: section.querySelector('[data-retries]'), ready: section.querySelector('[data-ready]') };
+  lane.timeline = makeTimeline(section.querySelector('[data-timeline]'), lane);
+  return lane;
+});
+const eventRows = document.querySelector('#event-rows'), eventEmpty = document.querySelector('#event-empty');
+const log = lanes.flatMap(lane => lane.events.map(event => ({ event, label: lane.label })))
+  .sort((a, b) => a.event[0] - b.event[0]).map(({ event, label }) => {
+    const row = document.createElement('tr');
+    for (const text of [seconds(event[0], 3), label, action(event)]) {
+      row.append(document.createElement('td'));
+      row.lastChild.textContent = text;
+    }
+    eventRows.append(row);
+    return { row, ms: event[0] };
+  });
+
+function update(el, text) { if (el.textContent !== text) el.textContent = text; }
+function inspect(lane, event) {
+  cancelAnimationFrame(frame);
+  frame = null;
+  inspected = inspected?.event === event ? null : { lane, event };
+  render();
+  if (inspected) update(status, `${lane.label}, ${seconds(event[0], 3)}. ${action(event)}`);
+  scheduleIdle();
+}
+function render() {
+  for (const lane of lanes) {
+    const held = Array(4).fill(null);
+    let retries = 0, readyAt = null, latest = null;
+    for (const event of lane.events) {
+      const [ms, kind, agent, task] = event;
+      if (ms > time) break;
+      latest = event;
+      if (kind === 'bounce') retries++;
+      else held[agent - 1] = kind === 'claim' ? task : null;
+      if (readyAt === null && held.every(Boolean)) readyAt = ms;
+    }
+    const { holds, markers, playhead } = lane.timeline;
+    for (const { bar, from, until } of holds) {
+      const span = Math.min(time, until) - from;
+      bar.hidden = span <= 0;
+      if (span > 0) bar.style.setProperty('--span', position(span));
+    }
+    for (const { mark, event } of markers) {
+      mark.hidden = event[0] > time;
+      const selected = String(inspected?.event === event);
+      if (mark.getAttribute('aria-pressed') !== selected) mark.setAttribute('aria-pressed', selected);
+    }
+    playhead.style.setProperty('--x', position(time));
+    update(lane.retries, String(retries));
+    update(lane.ready, readyAt === null ? '—' : `${(readyAt / 1000).toFixed(1)} s`);
+    lane.ready.classList.toggle('met', readyAt !== null);
+    const detail = inspected?.lane === lane ? inspected.event : latest;
+    update(lane.latest, detail ? `${seconds(detail[0], 3)} · ${action(detail)}` : lane.start);
+    lane.latest.classList.toggle('bounce', detail?.[1] === 'bounce');
+  }
+  for (const { row, ms } of log) row.hidden = ms > time;
+  eventEmpty.hidden = time >= stops[0];
+  update(clock, `${seconds(time)} recorded`);
+  update(play, frame !== null ? 'Pause' : time === 0 ? 'Start replay' : time >= end ? 'Play again' : 'Resume replay');
+  reset.disabled = time === 0 && frame === null;
+  next.disabled = time >= end;
+}
+function restart(moveFocus = false) {
+  cancelAnimationFrame(frame);
+  clearTimeout(idle);
+  frame = null;
+  time = 0;
+  inspected = null;
+  if (moveFocus || document.activeElement === reset || document.activeElement === next ||
+      document.activeElement?.closest('.marker')) play.focus();
+  render();
+  update(status, 'Replay reset.');
+}
+function scheduleIdle() {
+  clearTimeout(idle);
+  if (frame === null && time > 0) idle = setTimeout(restart, idleMs);
+}
+function tick(now) {
+  origin ??= now - time / speed;
+  time = Math.min(end, (now - origin) * speed);
+  if (time < end) {
+    frame = requestAnimationFrame(tick);
+  } else {
+    frame = null;
+    if (document.activeElement === next) play.focus();
+    update(status, 'Replay complete. All four had work after 9.4 seconds with the shared file and 1.3 seconds with Relate.');
+    scheduleIdle();
+  }
+  render();
+}
+play.addEventListener('click', () => {
+  inspected = null;
+  if (frame !== null) {
+    cancelAnimationFrame(frame);
+    frame = null;
+    scheduleIdle();
+  } else {
+    if (time >= end) time = 0;
+    update(status, '');
+    clearTimeout(idle);
+    origin = null;
+    frame = requestAnimationFrame(tick);
+  }
+  render();
+});
+next.addEventListener('click', () => {
+  cancelAnimationFrame(frame);
+  frame = null;
+  inspected = null;
+  time = stops.find(ms => ms > time) ?? end;
+  if (time >= end) play.focus();
+  render();
+  update(status, `${clock.textContent}. Shared file: ${lanes[0].latest.textContent} Relate: ${lanes[1].latest.textContent}`);
+  scheduleIdle();
+});
+reset.addEventListener('click', () => restart(true));
+document.addEventListener('pointerdown', scheduleIdle);
+document.addEventListener('keydown', scheduleIdle);
+render();
+</script>
+</body>
+</html>

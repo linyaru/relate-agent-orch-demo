@@ -1,0 +1,21 @@
+# Local setup, generated files, and run output do not belong in the demo repo.
+.DS_Store
+node_modules/
+dist/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.venv/
+.local/
+.claude/
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.log
+*.jsonl
+runs/
+*.tar
+*.tar.gz
+*.tgz
