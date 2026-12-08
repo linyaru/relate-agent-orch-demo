@@ -2,7 +2,7 @@
 
 Four coding agents build a small bookmarks app while sharing a backlog in Relate. The agents need internet to use the hosted model; Relate, the work graph on screen, and Linkshelf run on the booth Mac. If the connection drops, switch to [The Opening Rush](booth/opening-rush.html), a clearly labeled replay of two earlier runs.
 
-## Run it at the booth
+## Run it live
 
 From this repo’s root:
 
@@ -16,9 +16,9 @@ python3 -I booth/booth.py live --key-file "$HOME/.config/relate-booth/anthropic.
 
 **If the live run stalls:** press Ctrl-C in the launcher terminal, then double-click `booth/opening-rush.html`. Use **Start replay** or **Next event** to follow each agent’s timeline. Select a marker to see its exact time and task. No internet, server, or API key is needed. In those recorded runs, both approaches finished correctly; coordinating through the shared file took more retries. Don't present the replay as a live run or its two examples as a speed benchmark.
 
-## Set up a booth Mac once
+## Set up a demo machine
 
-Use a Mac with Apple silicon, Chrome, a running local Docker engine with the home folder shared, Git, Python 3.10 or later, Node.js 22 or later with npm, and GNU `timeout` (`brew install coreutils`). Build and rehearse before the event, not on venue Wi-Fi.
+Use a Mac with Apple silicon, Chrome, a running local Docker engine with the home folder shared, Git, Python 3.10 or later, Node.js 22 or later with npm, and GNU `timeout` (`brew install coreutils`).
 
 From the repo root:
 
