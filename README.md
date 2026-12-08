@@ -30,7 +30,7 @@ python3 -I booth/booth.py preview
 
 The first Docker build downloads dependencies and compiles Relate from a pinned commit. It needs internet but no API key or prebuilt demo image. The standalone offline replay does not need Docker or npm.
 
-For a live run, use an approved demo API key. Put it in a file outside the repo, with one `ANTHROPIC_API_KEY=…` line and owner-only access (`chmod 600`). Do not put the key in the terminal command or on the booth screen. The launcher starts each run from the bundled synthetic starter, with a fresh Git history.
+For a live run, save an approved demo API key to `~/.config/relate-booth/anthropic.env`. Create the directory if needed. The file should contain only one `ANTHROPIC_API_KEY=…` line. Set owner-only permissions with `chmod 600 "$HOME/.config/relate-booth/anthropic.env"`. If you save the file elsewhere, change `--key-file` in the `live` and `smoke` commands to point to it. Do not put the key in the terminal command or on the booth screen. The launcher starts each run from the bundled synthetic starter, with a fresh Git history.
 
 ## Rehearse on the actual booth machine
 
